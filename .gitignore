@@ -1,0 +1,8 @@
+# Build output
+build/
+
+# macOS
+.DS_Store
+
+# Never commit the update signing key (it lives in ~/.esec/ by default)
+*signing-key*
