@@ -44,7 +44,9 @@ esec_meters esec_get_meters (void);
 void esec_set_device (const char* name);
 void esec_set_sample_rate (double rate);
 void esec_set_buffer_size (int samples);
-void esec_set_input_channel (int channel);      // 0-based device channel
+void esec_set_input_channel (int channel);      // 0-based device channel (the left one in stereo)
+void esec_set_stereo_input (int stereo);        // 1: two inputs, left and right; 0: one input on both sides
+void esec_set_input_right (int channel);        // 0-based, right input in stereo
 void esec_set_output_left (int channel);        // 0-based, left channel of the pair
 void esec_set_gain_db (float db);
 void esec_set_muted (int muted);

@@ -11,7 +11,8 @@
     samples while Ableton sits at 1024.
 
     Signal path (all on the audio thread):
-        one mono input channel -> dual mono -> slot 1..N (up to 16) -> "Me" gain -> one output pair
+        mono:   one input channel -> dual mono -> slot 1..N (up to 16) -> "Me" gain -> one output pair
+        stereo: two input channels (left, right) -> slot 1..N -> "Me" gain -> one output pair
 
     Every other output channel is written as silence, and Core Audio sums the
     outputs of all apps, so Ableton's beat and this app's voice mix in the
@@ -50,8 +51,13 @@ public:
     void setBypassed (int slot, bool shouldBeBypassed);
     bool isBypassed (int slot) const;
 
-    /** Device channel index of the mic input (0-based). */
+    /** Device channel index of the mic input (0-based). In stereo mode, the left input. */
     std::atomic<int> inputChannel { 0 };
+    /** Stereo mode: inputChannel feeds the left side and inputChannelRight the right side,
+        e.g. a keyboard's L/R outputs on inputs 3 and 4. Off: inputChannel is copied to both sides. */
+    std::atomic<bool> stereoInput { false };
+    /** Device channel index of the right input in stereo mode (0-based). */
+    std::atomic<int> inputChannelRight { 1 };
     /** Device channel index of the left channel of the headphone pair (0-based). */
     std::atomic<int> outputChannelLeft { 0 };
 

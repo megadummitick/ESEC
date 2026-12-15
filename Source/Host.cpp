@@ -131,6 +131,8 @@ Host::Host (std::function<void (int)> onChangeIn)
     chainName = settings->getValue ("chainName");
 
     engine.inputChannel      = settings->getIntValue ("inputChannel", 0);
+    engine.stereoInput       = settings->getBoolValue ("stereoInput", false);
+    engine.inputChannelRight = settings->getIntValue ("inputRight", engine.inputChannel.load() + 1);
     engine.outputChannelLeft = settings->getIntValue ("outputLeft", 0);
     engine.gainDb            = (float) settings->getDoubleValue ("gainDb", 0.0);
     engine.muted             = settings->getBoolValue ("muted", false);
@@ -251,8 +253,13 @@ void Host::attachOverloadWatcher()
     // Keep the channel choices valid for this device.
     if (device != nullptr)
     {
-        if (! isPositiveAndBelow (engine.inputChannel.load(), device->getInputChannelNames().size()))
+        const int numInputs = device->getInputChannelNames().size();
+
+        if (! isPositiveAndBelow (engine.inputChannel.load(), numInputs))
             engine.inputChannel = 0;
+
+        if (! isPositiveAndBelow (engine.inputChannelRight.load(), numInputs))
+            engine.inputChannelRight = jmin (engine.inputChannel.load() + 1, numInputs - 1);
 
         if (engine.outputChannelLeft.load() + 1 >= device->getOutputChannelNames().size())
             engine.outputChannelLeft = 0;
@@ -375,6 +382,8 @@ String Host::getStateJson() const
     root->setProperty ("bufferSizes", sizes);
     root->setProperty ("inputs", inputs);
     root->setProperty ("inputChannel", engine.inputChannel.load());
+    root->setProperty ("stereoInput", engine.stereoInput.load());
+    root->setProperty ("inputRight", engine.inputChannelRight.load());
     root->setProperty ("outputs", outputs);
     root->setProperty ("outputLeft", engine.outputChannelLeft.load());
     root->setProperty ("gainDb", engine.gainDb.load());
@@ -538,6 +547,28 @@ void Host::setBufferSize (int samples)
 }
 
 void Host::setInputChannel (int channel)   { engine.inputChannel = channel; saveSettings(); notify (stateChanged); }
+void Host::setInputRight (int channel)     { engine.inputChannelRight = channel; saveSettings(); notify (stateChanged); }
+
+void Host::setStereoInput (bool stereo)
+{
+    // Switching to stereo with the right side still on the left input (or on nothing) would sound
+    // like mono, so start from the pair next to it: inputs 3 and 4, say.
+    if (stereo)
+    {
+        auto* device = deviceManager.getCurrentAudioDevice();
+        const int numInputs = device != nullptr ? device->getInputChannelNames().size() : 0;
+        const int left = engine.inputChannel.load();
+        const int right = engine.inputChannelRight.load();
+
+        if (right == left || ! isPositiveAndBelow (right, numInputs))
+            engine.inputChannelRight = left + 1 < numInputs ? left + 1 : jmax (0, left - 1);
+    }
+
+    engine.stereoInput = stereo;
+    saveSettings();
+    notify (stateChanged);
+}
+
 void Host::setOutputLeft (int channel)     { engine.outputChannelLeft = channel; saveSettings(); notify (stateChanged); }
 void Host::setMuted (bool m)               { engine.muted = m; saveSettings(); notify (stateChanged); }
 void Host::resetDropouts()                 { overloadWatcher.reset(); }
@@ -557,6 +588,8 @@ void Host::saveSettings()
         settings->setValue ("devices", xml.get());
 
     settings->setValue ("inputChannel", engine.inputChannel.load());
+    settings->setValue ("stereoInput", engine.stereoInput.load());
+    settings->setValue ("inputRight", engine.inputChannelRight.load());
     settings->setValue ("outputLeft", engine.outputChannelLeft.load());
     settings->setValue ("gainDb", (double) engine.gainDb.load());
     settings->setValue ("muted", engine.muted.load());

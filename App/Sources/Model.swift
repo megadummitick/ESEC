@@ -41,6 +41,8 @@ struct EngineState: Decodable {
     var bufferSizes: [Int] = []
     var inputs: [String] = []
     var inputChannel = 0
+    var stereoInput = false
+    var inputRight = 1
     var outputs: [OutputPair] = []
     var outputLeft = 0
     var gainDb = 0.0
@@ -140,6 +142,11 @@ final class AppModel: ObservableObject {
     func setSampleRate(_ rate: Double) { esec_set_sample_rate(rate) }
     func setBufferSize(_ samples: Int) { esec_set_buffer_size(Int32(samples)) }
     func setInput(_ channel: Int) { esec_set_input_channel(Int32(channel)) }
+    func setInputRight(_ channel: Int) { esec_set_input_right(Int32(channel)) }
+    func setStereoInput(_ stereo: Bool) {
+        state.stereoInput = stereo   // show it right away
+        esec_set_stereo_input(stereo ? 1 : 0)
+    }
     func setOutput(_ left: Int) { esec_set_output_left(Int32(left)) }
     func setMuted(_ muted: Bool) {
         state.muted = muted   // show it right away

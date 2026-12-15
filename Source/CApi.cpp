@@ -62,6 +62,8 @@ void esec_set_device (const char* name)        { if (host) host->setDevice (str 
 void esec_set_sample_rate (double rate)        { if (host) host->setSampleRate (rate); }
 void esec_set_buffer_size (int samples)        { if (host) host->setBufferSize (samples); }
 void esec_set_input_channel (int channel)      { if (host) host->setInputChannel (channel); }
+void esec_set_stereo_input (int stereo)        { if (host) host->setStereoInput (stereo != 0); }
+void esec_set_input_right (int channel)        { if (host) host->setInputRight (channel); }
 void esec_set_output_left (int channel)        { if (host) host->setOutputLeft (channel); }
 void esec_set_gain_db (float db)               { if (host) host->setGainDb (db); }
 void esec_set_muted (int muted)                { if (host) host->setMuted (muted != 0); }

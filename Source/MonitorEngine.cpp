@@ -221,12 +221,34 @@ void MonitorEngine::audioDeviceIOCallbackWithContext (const float* const* inputC
         || numSamples > workBuffer.getNumSamples())
         return;
 
-    const float* source = inputChannelData[inCh];
-    storeMax (inputPeak, peakOf (source, numSamples));
+    const float* sourceL = inputChannelData[inCh];
+    const float* sourceR = sourceL;   // mono: dual mono into the work buffer
 
-    // Dual mono into the work buffer.
-    workBuffer.copyFrom (0, 0, source, numSamples);
-    workBuffer.copyFrom (1, 0, source, numSamples);
+    if (stereoInput.load())
+    {
+        const int inR = inputChannelRight.load();
+
+        // A missing right input leaves the right side silent rather than quietly falling back to mono.
+        sourceR = isPositiveAndBelow (inR, numInputChannels) ? inputChannelData[inR] : nullptr;
+    }
+
+    float inPeak = peakOf (sourceL, numSamples);
+
+    workBuffer.copyFrom (0, 0, sourceL, numSamples);
+
+    if (sourceR != nullptr)
+    {
+        if (sourceR != sourceL)
+            inPeak = jmax (inPeak, peakOf (sourceR, numSamples));
+
+        workBuffer.copyFrom (1, 0, sourceR, numSamples);
+    }
+    else
+    {
+        workBuffer.clear (1, 0, numSamples);
+    }
+
+    storeMax (inputPeak, inPeak);
 
     {
         const ScopedTryLock sl (chainLock);
@@ -254,6 +276,14 @@ void MonitorEngine::audioDeviceIOCallbackWithContext (const float* const* inputC
 
                 for (int ch = 2; ch < numChannels; ++ch)
                     workBuffer.clear (ch, 0, numSamples);
+
+                // A mono-input plugin only reads the left channel: fold the right side in, so a stereo
+                // source (or a stereo plugin earlier in the chain) isn't cut to its left half.
+                if (numIns == 1)
+                {
+                    workBuffer.addFrom (0, 0, workBuffer, 1, 0, numSamples);
+                    workBuffer.applyGain (0, 0, numSamples, 0.5f);
+                }
 
                 AudioBuffer<float> view (workBuffer.getArrayOfWritePointers(), numChannels, numSamples);
                 midi.clear();

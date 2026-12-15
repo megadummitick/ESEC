@@ -55,7 +55,7 @@ mic in ──┬──> ESEC (16–64 samples) ──> up to 16 plugins ──> 
 
 The window shows the voice's path from top to bottom:
 
-1. **Input**: the **Microphone** is the interface input the singer is on.
+1. **Input**: the **Microphone** is the interface input the singer is on. For a stereo source, such as a keyboard's L/R outputs, switch **Channels** to **Stereo** and pick the **Left** and **Right** inputs (inputs 3 and 4, say). In Mono, the one input is sent to both ears.
 2. **Plugin Chain**: click **Add Plugin** and pick from the list (type to search). The voice goes through the plugins from top to bottom.
    - Click a plugin to open its window. Drag it up or down to move it (or use its **⋯** menu).
    - The switch turns a plugin off without removing it.
@@ -118,7 +118,7 @@ It builds the app, makes `ESEC-x.y.z.dmg`, signs `ESEC.zip` with the private key
 
 ## Known limits
 
-- One mono input, one output pair, one chain at a time. No separate cue mixes yet.
+- One input (mono, or a stereo pair), one output pair, one chain at a time. No separate cue mixes yet.
 - Apple silicon only.
 - Monitoring runs on the Mac's CPU, so if the whole computer stalls, the monitor stalls too. DSP consoles don't have that problem.
 - Mac only. On Windows, ASIO drivers usually allow just one app at a time with one buffer size.

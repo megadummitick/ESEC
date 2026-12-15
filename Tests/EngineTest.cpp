@@ -106,6 +106,50 @@ int main()
     engine.gainDb = 0.0f;
     run (engine, 2, 100);
 
+    std::cout << "Stereo input" << std::endl;
+    {
+        // Different levels on inputs 3 and 4 (a keyboard's L/R), so the sides can be told apart.
+        AudioBuffer<float> in (numIns, blockSize), stereoOut (numOuts, blockSize);
+        in.clear();
+        for (int i = 0; i < blockSize; ++i)
+        {
+            in.setSample (2, i, 0.5f);
+            in.setSample (3, i, 0.25f);
+        }
+
+        auto process = [&]
+        {
+            stereoOut.clear();
+            engine.audioDeviceIOCallbackWithContext (in.getArrayOfReadPointers(), numIns,
+                                                     stereoOut.getArrayOfWritePointers(), numOuts, blockSize, {});
+        };
+
+        engine.inputChannel = 2;
+        engine.inputChannelRight = 3;
+        engine.stereoInput = true;
+        process();
+        check (std::abs (stereoOut.getSample (4, blockSize - 1) - 0.5f) < 0.001f
+                 && std::abs (stereoOut.getSample (5, blockSize - 1) - 0.25f) < 0.001f,
+               "input 3 goes to the left output, input 4 to the right");
+
+        engine.inputChannelRight = 7;
+        for (int i = 0; i < blockSize; ++i) in.setSample (7, i, -0.125f);
+        process();
+        check (std::abs (stereoOut.getSample (5, blockSize - 1) + 0.125f) < 0.001f, "any two inputs can be paired (3 + 8)");
+
+        engine.inputChannelRight = 99;
+        process();
+        check (std::abs (stereoOut.getSample (4, blockSize - 1) - 0.5f) < 0.001f && stereoOut.getMagnitude (5, 0, blockSize) == 0.0f,
+               "a missing right input leaves only the right side silent");
+
+        engine.stereoInput = false;
+        engine.inputChannelRight = 3;
+        process();
+        check (std::abs (stereoOut.getSample (4, blockSize - 1) - 0.5f) < 0.001f
+                 && std::abs (stereoOut.getSample (5, blockSize - 1) - 0.5f) < 0.001f,
+               "stereo off: back to the left input on both sides");
+    }
+
     std::cout << "Plugin hosting (Apple AUDelay)" << std::endl;
     AudioUnitPluginFormat format;
     String delayId;

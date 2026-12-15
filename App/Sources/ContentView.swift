@@ -84,18 +84,42 @@ struct ContentView: View {
     }
 
     private var inputSection: some View {
-        Section("Input") {
-            Picker("Microphone", selection: Binding(get: { model.state.inputChannel }, set: { model.setInput($0) })) {
-                ForEach(Array(model.state.inputs.enumerated()), id: \.offset) { i, name in
-                    Text(name.isEmpty ? "Input \(i + 1)" : name).tag(i)
-                }
+        Section {
+            Picker("Channels", selection: Binding(get: { model.state.stereoInput }, set: { model.setStereoInput($0) })) {
+                Text("Mono").tag(false)
+                Text("Stereo").tag(true)
             }
-            .disabled(model.state.inputs.isEmpty)
+            .pickerStyle(.segmented)
+            .disabled(model.state.inputs.count < 2)
+            .help("Mono: one input (a microphone) on both sides. Stereo: two inputs, one left and one right (a keyboard's L/R outputs).")
+
+            if model.state.stereoInput {
+                inputPicker("Left", selection: Binding(get: { model.state.inputChannel }, set: { model.setInput($0) }))
+                inputPicker("Right", selection: Binding(get: { model.state.inputRight }, set: { model.setInputRight($0) }))
+            } else {
+                inputPicker("Microphone", selection: Binding(get: { model.state.inputChannel }, set: { model.setInput($0) }))
+            }
 
             LabeledContent("Level") {
                 InputMeter(meters: model.meters)
             }
+        } header: {
+            Text("Input")
+        } footer: {
+            if model.state.stereoInput && model.state.inputChannel == model.state.inputRight {
+                Text("Left and Right are the same input, so it sounds like mono.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
+    }
+
+    private func inputPicker(_ title: String, selection: Binding<Int>) -> some View {
+        Picker(title, selection: selection) {
+            ForEach(Array(model.state.inputs.enumerated()), id: \.offset) { i, name in
+                Text(name.isEmpty ? "Input \(i + 1)" : name).tag(i)
+            }
+        }
+        .disabled(model.state.inputs.isEmpty)
     }
 
     private var chainSection: some View {

@@ -41,6 +41,8 @@ public:
     void setSampleRate (double);
     void setBufferSize (int);
     void setInputChannel (int);
+    void setStereoInput (bool);
+    void setInputRight (int);
     void setOutputLeft (int);
     void setGainDb (float);
     void setMuted (bool);
